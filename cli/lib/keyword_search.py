@@ -125,20 +125,16 @@ def search_command(query: str, limit: int = DEFAULT_SEARCH_LIMIT) -> list[Movie]
 
     return results
 
-
 def preprocess_text(text: str) -> str:
     text = text.lower()
     text = text.translate(str.maketrans("", "", string.punctuation))
     return text
 
-
 def load_stopwords() -> list[str]:
     with open(STOPWORDS_PATH, "r") as f:
         return [preprocess_text(word) for word in f.read().splitlines()]
 
-
 STOPWORDS = load_stopwords()
-
 
 def tokenize_text(text: str) -> list[str]:
     text = preprocess_text(text)
@@ -157,19 +153,16 @@ def tokenize_text(text: str) -> list[str]:
         stemmed_words.append(stemmer.stem(word))
     return stemmed_words
 
-
 def tokenize_single_term(term: str) -> str:
     tokens = tokenize_text(term)
     if len(tokens) != 1:
         raise ValueError("term must be a single token")
     return tokens[0]
 
-
 def tf_command(doc_id: int, term: str) -> int:
     idx = InvertedIndex()
     idx.load()
     return idx.get_tf(doc_id, tokenize_single_term(term))
-
 
 def idf_command(term: str) -> int:
     idx = InvertedIndex()
@@ -193,7 +186,6 @@ def bm25_idf_command(term: str) -> int:
     tokenized_term = tokenize_single_term(term)
     bm25_idf = idx.get_bm25_idf(tokenized_term)
     return float(bm25_idf)
-
 
 def bm25_tf_command(doc_id: int, term: str, k1=BM25_K1, b=BM25_B):
     idx = InvertedIndex()
