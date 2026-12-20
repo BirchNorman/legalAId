@@ -26,6 +26,12 @@ class GoldenDataset(TypedDict):
     test_cases: list[GoldenTestCase]
 
 
+class SemanticSearchResult(TypedDict):
+    score: float
+    title: str
+    description: str
+
+
 DEFAULT_ALPHA = 0.5
 RRF_K = 60
 SEARCH_MULTIPLIER = 5
@@ -51,7 +57,6 @@ DEFAULT_SEMANTIC_CHUNK_SIZE = 4
 MOVIE_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "movie_embeddings.npy")
 CHUNK_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "chunk_embeddings.npy")
 CHUNK_METADATA_PATH = os.path.join(CACHE_DIR, "chunk_metadata.json")
-
 
 def load_movies() -> list[Movie]:
     with open(DATA_PATH, "r") as f:
@@ -86,3 +91,7 @@ def format_search_result(
 def load_golden_dataset() -> GoldenDataset:
     with open(GOLDEN_DATASET_PATH, "r") as f:
         return json.load(f)
+
+
+def format_document(doc) -> str:
+    return f"{doc["title"]}: {doc["description"]}"
