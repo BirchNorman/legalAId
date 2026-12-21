@@ -17,6 +17,10 @@ def main() -> None:
 
     embed_query_parser = subparsers.add_parser("embed-query", help="Embed provided query")
     embed_query_parser.add_argument("query", type=str, help="Query to embed")
+
+    semantic_search_parser = subparsers.add_parser("search", help="Returns limit semantic search results")
+    semantic_search_parser.add_argument("query", type=str, help="Query to perform a semantic search on")
+    semantic_search_parser.add_argument("--limit", type=int, default=5, help="Optional limit, default 5")
                           
     args = parser.parse_args()
 
@@ -29,6 +33,8 @@ def main() -> None:
             verify_embeddings()
         case "embed-query":
             embed_query_text(args.query)
+        case "search":
+            semantic_search(args.query, args.limit)
         case _:
             parser.print_help()
     

@@ -95,3 +95,18 @@ def load_golden_dataset() -> GoldenDataset:
 
 def format_document(doc) -> str:
     return f"{doc["title"]}: {doc["description"]}"
+
+
+def format_semantic_search_results(results: list[SemanticSearchResult], limit: int) -> str:
+    formatted_results = ""
+    for i in range(limit):
+        title = results[i]["title"]
+        score = results[i]["score"]
+        description = results[i]["description"]
+        formatted_result = f"\n{i+1}. {title} (score: {score:.4f})\n\t{description[:100]}...\n"
+        formatted_results += formatted_result
+    return formatted_results
+
+
+def similarity_score_key(similarity_score: tuple) -> int:
+    return similarity_score[0]
