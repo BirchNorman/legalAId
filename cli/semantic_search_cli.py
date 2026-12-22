@@ -18,9 +18,9 @@ def main() -> None:
     embed_query_parser = subparsers.add_parser("embed-query", help="Embed provided query")
     embed_query_parser.add_argument("query", type=str, help="Query to embed")
 
-    semantic_search_parser = subparsers.add_parser("search", help="Returns limit semantic search results")
-    semantic_search_parser.add_argument("query", type=str, help="Query to perform a semantic search on")
-    semantic_search_parser.add_argument("--limit", type=int, default=5, help="Optional limit, default 5")
+    semantic_search_parser = subparsers.add_parser("search", help="Search for docs using semantic search")
+    semantic_search_parser.add_argument("query", type=str, help="Search query")
+    semantic_search_parser.add_argument("--limit", type=int, default=5, help="Number of docs to return")
                           
     args = parser.parse_args()
 

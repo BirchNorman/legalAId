@@ -8,7 +8,6 @@ class Movie(TypedDict):
     title: str
     description: str
 
-
 class SearchResult(TypedDict):
     id: int
     title: str
@@ -16,15 +15,12 @@ class SearchResult(TypedDict):
     score: float
     metadata: dict[str, Any]
 
-
 class GoldenTestCase(TypedDict):
     query: str
     relevant_docs: list[str]
 
-
 class GoldenDataset(TypedDict):
     test_cases: list[GoldenTestCase]
-
 
 class SemanticSearchResult(TypedDict):
     score: float
@@ -58,11 +54,11 @@ MOVIE_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "movie_embeddings.npy")
 CHUNK_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "chunk_embeddings.npy")
 CHUNK_METADATA_PATH = os.path.join(CACHE_DIR, "chunk_metadata.json")
 
+
 def load_movies() -> list[Movie]:
     with open(DATA_PATH, "r") as f:
         data = json.load(f)
     return data["movies"]
-
 
 def format_search_result(
     doc_id: int, title: str, document: str, score: float, **metadata: Any
@@ -87,26 +83,16 @@ def format_search_result(
         "metadata": metadata if metadata else {},
     }
 
-
 def load_golden_dataset() -> GoldenDataset:
     with open(GOLDEN_DATASET_PATH, "r") as f:
         return json.load(f)
 
-
 def format_document(doc) -> str:
     return f"{doc["title"]}: {doc["description"]}"
 
-
 def format_semantic_search_results(results: list[SemanticSearchResult], limit: int) -> str:
     formatted_results = ""
-    for i in range(limit):
-        title = results[i]["title"]
-        score = results[i]["score"]
-        description = results[i]["description"]
-        formatted_result = f"\n{i+1}. {title} (score: {score:.4f})\n\t{description[:100]}...\n"
+    for i, result in enumerate(results, 1):
+        formatted_result = f"\n{i}. {result["title"]} (score: {result["score"]:.4f})\n\t{result["description"][:100]}...\n"
         formatted_results += formatted_result
     return formatted_results
-
-
-def similarity_score_key(similarity_score: tuple) -> int:
-    return similarity_score[0]
