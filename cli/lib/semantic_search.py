@@ -110,19 +110,20 @@ def semantic_search(query: str, limit: int) -> str:
     formatted_results = format_semantic_search_results(top_results, limit)
     print(formatted_results)
 
-def chunk(text: str, chunk_size: int) -> str:
+def chunk(text: str, chunk_size: int, overlap: int) -> str:
     split_text = text.split()
     total_chars = 0
+    index = 0
     chunks: list[str] = []
-    while len(split_text) > 0:
-        chunk: list[str] = []
-        if len(split_text) < chunk_size:
-            chunk = split_text
-        else:
-            chunk = split_text[:chunk_size]
-        chunks.append(" ".join(chunk))
-        total_chars += len(" ".join(chunk))
-        split_text = split_text[len(chunk):]
-    print(f"Chunking {total_chars + len(chunks) - 1} characters")
+    while index + chunk_size < len(split_text):
+        chunk = " ".join(split_text[index:index+chunk_size])
+        chunks.append(chunk)
+        total_chars += len(chunk)
+        index += chunk_size - overlap
+    if index < len(split_text):
+        chunk = " ".join(split_text[index:])
+        chunks.append(chunk)
+        total_chars += len(chunk)
+    print(f"Chunking {total_chars - chunk_size * overlap + 1} characters")
     for i, chunk in enumerate(chunks, 1):
         print(f"{i}. {chunk}")
