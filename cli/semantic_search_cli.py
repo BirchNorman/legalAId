@@ -21,7 +21,11 @@ def main() -> None:
     semantic_search_parser = subparsers.add_parser("search", help="Search for docs using semantic search")
     semantic_search_parser.add_argument("query", type=str, help="Search query")
     semantic_search_parser.add_argument("--limit", type=int, default=5, help="Number of docs to return")
-                          
+
+    chunk_parser = subparsers.add_parser("chunk", help="Chunk provided text")
+    chunk_parser.add_argument("text", type=str, help="Text to chunk")
+    chunk_parser.add_argument("--chunk-size", type=int, default=200, help="Number of words to chunk")
+
     args = parser.parse_args()
 
     match args.command:
@@ -35,9 +39,10 @@ def main() -> None:
             embed_query_text(args.query)
         case "search":
             semantic_search(args.query, args.limit)
+        case "chunk":
+            chunk(args.text, args.chunk_size)
         case _:
             parser.print_help()
-    
 
 if __name__ == "__main__":
     main()

@@ -109,3 +109,20 @@ def semantic_search(query: str, limit: int) -> str:
     top_results = semantic_search.search(query, limit)
     formatted_results = format_semantic_search_results(top_results, limit)
     print(formatted_results)
+
+def chunk(text: str, chunk_size: int) -> str:
+    split_text = text.split()
+    total_chars = 0
+    chunks: list[str] = []
+    while len(split_text) > 0:
+        chunk: list[str] = []
+        if len(split_text) < chunk_size:
+            chunk = split_text
+        else:
+            chunk = split_text[:chunk_size]
+        chunks.append(" ".join(chunk))
+        total_chars += len(" ".join(chunk))
+        split_text = split_text[len(chunk):]
+    print(f"Chunking {total_chars + len(chunks) - 1} characters")
+    for i, chunk in enumerate(chunks, 1):
+        print(f"{i}. {chunk}")
