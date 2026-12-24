@@ -5,6 +5,7 @@ from numpy.typing import *
 from .search_utils import *
 from .keyword_search import *
 import os
+import re
 
 EmbeddingArray = NDArray[Any]
 
@@ -111,19 +112,33 @@ def semantic_search(query: str, limit: int) -> str:
     print(formatted_results)
 
 def chunk(text: str, chunk_size: int, overlap: int) -> str:
+    total_chars = len(text)
     split_text = text.split()
-    total_chars = 0
     index = 0
     chunks: list[str] = []
     while index + chunk_size < len(split_text):
         chunk = " ".join(split_text[index:index+chunk_size])
         chunks.append(chunk)
-        total_chars += len(chunk)
         index += chunk_size - overlap
     if index < len(split_text):
         chunk = " ".join(split_text[index:])
         chunks.append(chunk)
-        total_chars += len(chunk)
-    print(f"Chunking {total_chars - chunk_size * overlap + 1} characters")
+    print(f"Chunking {total_chars} characters")
+    for i, chunk in enumerate(chunks, 1):
+        print(f"{i}. {chunk}")
+
+def semantic_chunk(text: str, chunk_size: int, overlap: int) -> str:
+    total_chars = len(text)
+    split_text = re.split(r"(?<=[.!?])\s+", text)
+    index = 0
+    chunks: list[str] = []
+    while index + chunk_size < len(split_text):
+        chunk = " ".join(split_text[index:index+chunk_size])
+        chunks.append(chunk)
+        index += chunk_size - overlap
+    if index < len(split_text):
+        chunk = " ".join(split_text[index:])
+        chunks.append(chunk)
+    print(f"Semantically chunking {total_chars} characters")
     for i, chunk in enumerate(chunks, 1):
         print(f"{i}. {chunk}")

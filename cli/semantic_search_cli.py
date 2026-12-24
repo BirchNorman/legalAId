@@ -27,6 +27,11 @@ def main() -> None:
     chunk_parser.add_argument("--chunk-size", type=int, default=200, help="Number of words to chunk")
     chunk_parser.add_argument("--overlap", type=int, default=0, help="Number of words to overlap")
 
+    semantic_chunk_parser = subparsers.add_parser("semantic-chunk", help="Semantically chunk provided text")
+    semantic_chunk_parser.add_argument("text", type=str, help="Text to semantically chunk")
+    semantic_chunk_parser.add_argument("--max-chunk-size", type=int, default=4, help="Maximum number of sentences to semantically chunk")
+    semantic_chunk_parser.add_argument("--overlap", type=int, default=0, help="Number of sentences to overlap")
+    
     args = parser.parse_args()
 
     match args.command:
@@ -42,6 +47,8 @@ def main() -> None:
             semantic_search(args.query, args.limit)
         case "chunk":
             chunk(args.text, args.chunk_size, args.overlap)
+        case "semantic-chunk":
+            semantic_chunk(args.text, args.max_chunk_size, args.overlap)
         case _:
             parser.print_help()
 
