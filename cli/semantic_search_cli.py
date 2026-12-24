@@ -31,6 +31,8 @@ def main() -> None:
     semantic_chunk_parser.add_argument("text", type=str, help="Text to semantically chunk")
     semantic_chunk_parser.add_argument("--max-chunk-size", type=int, default=4, help="Maximum number of sentences to semantically chunk")
     semantic_chunk_parser.add_argument("--overlap", type=int, default=0, help="Number of sentences to overlap")
+
+    embed_chunks = subparsers.add_parser("embed-chunks", help="Generate chunk embedding")
     
     args = parser.parse_args()
 
@@ -48,7 +50,9 @@ def main() -> None:
         case "chunk":
             chunk(args.text, args.chunk_size, args.overlap)
         case "semantic-chunk":
-            semantic_chunk(args.text, args.max_chunk_size, args.overlap)
+            semantic_chunk_print(args.text, args.max_chunk_size, args.overlap)
+        case "embed-chunks":
+            embed_chunks_print()
         case _:
             parser.print_help()
 

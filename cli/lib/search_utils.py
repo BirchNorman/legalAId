@@ -27,6 +27,11 @@ class SemanticSearchResult(TypedDict):
     title: str
     description: str
 
+class ChunkMetadata(TypedDict):
+    movie_idx: int
+    chunk_idx: int
+    total_chunks: int
+
 
 DEFAULT_ALPHA = 0.5
 RRF_K = 60
