@@ -128,13 +128,19 @@ def chunk(text: str, chunk_size: int, overlap: int) -> str:
         print(f"{i}. {chunk}")
 
 def semantic_chunk(text: str, max_chunk_size: int, overlap: int) -> list[str]:
-    split_text = re.split(r"(?<=[.!?])\s+", text)
-    index = 0
     chunks: list[str] = []
+    text = text.strip()
+    if text == "":
+        return chunks
+    split_text = re.split(r"(?<=[.!?])\s+", text)
+    if len(split_text) == 1 and split_text[0].endswith((".","!","?")) == False:
+        return split_text
+    index = 0
     while index + max_chunk_size < len(split_text):
-        chunk = " ".join(split_text[index:index+max_chunk_size])
-        chunks.append(chunk)
-        index += max_chunk_size - overlap
+        chunk = " ".join(split_text[index:index+max_chunk_size]).strip()
+        if chunk != "":
+            chunks.append(chunk)
+            index += max_chunk_size - overlap
     if index < len(split_text):
         chunk = " ".join(split_text[index:])
         chunks.append(chunk)
