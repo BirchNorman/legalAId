@@ -17,7 +17,7 @@ class SemanticSearch:
         self.documents: list[Movie] | None = None
         self.document_map: dict[int, Movie] = {}
 
-    def generate_embedding(self, text: str) -> list:
+    def generate_embedding(self, text: str) -> EmbeddingArray:
         if not text or not text.strip():
             raise ValueError("text is empty or contains only whitespace")
         else:
@@ -159,14 +159,13 @@ class ChunkedSemanticSearch(SemanticSearch):
         chunk_metadata: list[ChunkMetadata] = []
         for document in self.documents:
             self.document_map[document["id"]] = document
-        for m_idx, document in enumerate(self.documents):
+        for doc_idx, document in enumerate(self.documents):
             description = document["description"]
             if document["description"] != "":
-                chunks = semantic_chunk(description, 4, 1)
-                for chunk in chunks:
-                    c_idx = description.find(chunk)
+                chunks = semantic_chunk(description, DEFAULT_SEMANTIC_CHUNK_SIZE, overlap=DEFAULT_CHUNK_OVERLAP)
+                for chunk_idx, chunk in enumerate(chunks):
                     all_chunks.append(chunk)
-                    chunk_data = ChunkMetadata({"movie_idx": m_idx, "chunk_idx": c_idx, "total_chunks": len(chunks)})
+                    chunk_data = ChunkMetadata({"movie_idx": doc_idx, "chunk_idx": chunk_idx, "total_chunks": len(chunks)})
                     chunk_metadata.append(chunk_data)
         self.chunk_embeddings = self.model.encode(all_chunks, show_progress_bar=True)
         self.chunk_metadata = chunk_metadata
@@ -175,6 +174,32 @@ class ChunkedSemanticSearch(SemanticSearch):
         with open(CHUNK_METADATA_PATH, "w") as f:
             json.dump({"chunks": chunk_metadata, "total_chunks": len(all_chunks)}, f, indent=2)
         return self.chunk_embeddings
+
+    def search_chunks(self, query: str, limit: int = 10) -> EmbeddingArray:
+            query_embedding = self.generate_embedding(query)
+            chunk_scores: list[dict] = []
+            for i, chunk_embedding in enumerate(self.chunk_embeddings):
+                chunk_idx = self.chunk_metadata[i]["chunk_idx"]
+                movie_idx = self.chunk_metadata[i]["movie_idx"]
+                score = cosine_similarity(chunk_embedding, query_embedding)
+                chunk = {"chunk_idx": chunk_idx, "movie_idx": movie_idx, "score": score}
+                chunk_scores.append(chunk)
+            best_scores: dict = {}
+            for chunk_score in chunk_scores:
+                if chunk_score["movie_idx"] not in best_scores or chunk_score["score"] > best_scores[chunk_score["movie_idx"]]:
+                    best_scores[chunk_score["movie_idx"]] = chunk_score["score"]
+            best_scores = sorted(best_scores.items(), key=lambda item: item[1], reverse=True)[:limit]
+            results = []
+            for movie_score in best_scores:
+                doc = self.documents[movie_score[0]]
+                result = {
+                    "id": doc["id"],
+                    "title": doc["title"],
+                    "document": doc["description"][:100],
+                    "score": round(movie_score[1], 3),
+                }
+                results.append(result)
+            return results
 
     def load_or_create_chunk_embeddings(self, documents: list[dict]) -> EmbeddingArray:
         self.documents = documents
@@ -193,3 +218,13 @@ def embed_chunks_print() -> None:
     chunked_semantic_search = ChunkedSemanticSearch()
     chunked_semantic_search.load_or_create_chunk_embeddings(documents)
     print(f"Generated {len(chunked_semantic_search.chunk_embeddings)} chunked embeddings")
+
+def search_chunked(query: str, limit: int = 5):
+    chunked_semantic_search = ChunkedSemanticSearch()
+    documents = load_movies()
+    chunked_semantic_search.load_or_create_chunk_embeddings(documents)
+    results = chunked_semantic_search.search_chunks(query, limit)
+    if results != None:
+        for i, result in enumerate(results, 1):
+            print(f"\n{i}. {result["title"]} (score: {result["score"]:.4f})")
+            print(f"   {result["document"]}...")

@@ -32,7 +32,11 @@ def main() -> None:
     semantic_chunk_parser.add_argument("--max-chunk-size", type=int, default=4, help="Maximum number of sentences to semantically chunk")
     semantic_chunk_parser.add_argument("--overlap", type=int, default=0, help="Number of sentences to overlap")
 
-    embed_chunks = subparsers.add_parser("embed-chunks", help="Generate chunk embedding")
+    subparsers.add_parser("embed-chunks", help="Generate chunk embedding")
+
+    search_chunked_parser = subparsers.add_parser("search-chunked", help="Search for docs using semantically chunked text")
+    search_chunked_parser.add_argument("query", type=str, help="Search query")
+    search_chunked_parser.add_argument("--limit", type=int, default=5, help="Number of docs to return")
     
     args = parser.parse_args()
 
@@ -53,6 +57,8 @@ def main() -> None:
             semantic_chunk_print(args.text, args.max_chunk_size, args.overlap)
         case "embed-chunks":
             embed_chunks_print()
+        case "search-chunked":
+            search_chunked(args.query, args.limit)
         case _:
             parser.print_help()
 
