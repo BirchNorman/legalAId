@@ -50,7 +50,7 @@ def main() -> None:
         case "embed-query":
             embed_query_text(args.query)
         case "search":
-            semantic_search(args.query, args.limit)
+            semantic_search_print(args.query, args.limit)
         case "chunk":
             chunk(args.text, args.chunk_size, args.overlap)
         case "semantic-chunk":

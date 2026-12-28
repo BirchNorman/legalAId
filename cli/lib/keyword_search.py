@@ -83,24 +83,31 @@ class InvertedIndex:
         else:
             for length in self.doc_lengths.values():
                 lengths.append(length)
-                
         average_doc_length = sum(lengths)/len(lengths)
         return average_doc_length
 
-    def bm25(self, doc_id: int, term: str):
+    def bm25(self, doc_id: int, term: str) -> float:
         bm25_tf = self.get_bm25_tf(doc_id, term)
         bm25_idf = self.get_bm25_idf(term)
         return bm25_tf * bm25_idf
 
-    def bm25_search(self, query, limit=5) -> dict[int, int]:
+    def bm25_search(self, query: str, limit: int = DEFAULT_SEARCH_LIMIT) -> list[SearchResult]:
         tokens = tokenize_text(query)
-        scores = {}
+        scores: dict[int, float] = {}
         for doc_id in self.docmap:
-            total_bm25 = 0
+            total_bm25_score = 0.0
             for token in tokens:
-                total_bm25 += self.bm25(doc_id, token)
-            scores[doc_id] = total_bm25
-        return dict(sorted(scores.items(), key=lambda item: item[1], reverse=True)[:limit])
+                total_bm25_score += self.bm25(doc_id, token)
+            scores[doc_id] = total_bm25_score
+        sorted_docs = sorted(scores.items(), key=lambda item: item[1], reverse=True)
+        results: list[SearchResult] = []
+        for doc_id, score in sorted_docs[:limit]:
+            doc = self.docmap[doc_id]
+            formatted_result = format_search_result(
+                doc_id=doc["id"], title=doc["title"], document=doc["description"], score=score,
+            )
+            results.append(formatted_result)
+        return results
 
 def build_command() -> None:
     idx = InvertedIndex()

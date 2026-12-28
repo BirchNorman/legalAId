@@ -58,7 +58,7 @@ class SemanticSearch:
             similarity_score = cosine_similarity(query_embedding, doc_embedding)
             similarities.append((similarity_score, self.documents[i]))
         similarities.sort(key=lambda x: x[0], reverse=True)
-        top_results: list[SemanticSearchResult] = []
+        top_results: list[SearchResult] = []
         for score, doc in similarities[:limit]:
             top_results.append(
                 {
@@ -103,13 +103,18 @@ def cosine_similarity(vec1: EmbeddingArray, vec2: EmbeddingArray) -> float:
         return 0.0
     return dot_product / (norm1 * norm2)
 
-def semantic_search(query: str, limit: int) -> str:
+def semantic_search(query: str, limit: int) -> list[SemanticSearchResult]:
     semantic_search = SemanticSearch()
     documents = load_movies()
     semantic_search.load_or_create_embeddings(documents)
     top_results = semantic_search.search(query, limit)
-    formatted_results = format_semantic_search_results(top_results, limit)
-    print(formatted_results)
+    return top_results
+
+def semantic_search_print(query: str, limit: int) -> str:
+    top_results = semantic_search(query, limit)
+    for i, result in enumerate(top_results):
+        top_results[i] = f"\n{i+1}. {result["title"]} (score: {result["score"]:.4f})\n\t{result["description"][:100]}...\n"
+    print(top_results)
 
 def chunk(text: str, chunk_size: int, overlap: int) -> str:
     total_chars = len(text)
@@ -181,7 +186,7 @@ class ChunkedSemanticSearch(SemanticSearch):
             json.dump({"chunks": chunk_metadata, "total_chunks": len(all_chunks)}, f, indent=2)
         return self.chunk_embeddings
 
-    def search_chunks(self, query: str, limit: int = 10) -> EmbeddingArray:
+    def search_chunks(self, query: str, limit: int = 10) -> list[SearchResult]:
             query_embedding = self.generate_embedding(query)
             chunk_scores: list[dict] = []
             for i, chunk_embedding in enumerate(self.chunk_embeddings):
@@ -195,16 +200,17 @@ class ChunkedSemanticSearch(SemanticSearch):
                 if chunk_score["movie_idx"] not in best_scores or chunk_score["score"] > best_scores[chunk_score["movie_idx"]]:
                     best_scores[chunk_score["movie_idx"]] = chunk_score["score"]
             best_scores = sorted(best_scores.items(), key=lambda item: item[1], reverse=True)[:limit]
-            results = []
+            results: list[SearchResult] = []
             for movie_score in best_scores:
                 doc = self.documents[movie_score[0]]
-                result = {
-                    "id": doc["id"],
-                    "title": doc["title"],
-                    "document": doc["description"][:100],
-                    "score": round(movie_score[1], 3),
-                }
-                results.append(result)
+                results.append(
+                    format_search_result(
+                        doc_id=doc["id"],
+                        title=doc["title"],
+                        document=doc["description"][:100],
+                        score=round(movie_score[1], 3),
+                    )
+                )
             return results
 
     def load_or_create_chunk_embeddings(self, documents: list[dict]) -> EmbeddingArray:

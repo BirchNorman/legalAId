@@ -32,6 +32,17 @@ class ChunkMetadata(TypedDict):
     chunk_idx: int
     total_chunks: int
 
+class DocInfoScores(TypedDict):
+    document: dict
+    keyword_score: float
+    semantic_score: float
+    hybrid_score: float
+
+class DocInfoRanks(TypedDict):
+    document: dict
+    keyword_rank: int
+    semantic_rank: int
+    rrf_score: int
 
 DEFAULT_ALPHA = 0.5
 RRF_K = 60
