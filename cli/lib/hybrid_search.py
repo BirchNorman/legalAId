@@ -117,19 +117,14 @@ def weighted_search(query: str, alpha: float, limit: int = 5) -> list[dict]:
     documents = load_movies()
     hybrid_search = HybridSearch(documents)
     results = hybrid_search.weighted_search(query, alpha, limit)
-    # for i, (_, doc_info) in enumerate(results.items(), 1):
-    #     print(f"{i}. {doc_info['document']['title']}")
-    #     print(f"  Hybrid Score: {doc_info['hybrid_score']:.4f}")
-    #     print(f"  BM25: {doc_info['keyword_score']:.4f}, Semantic: {doc_info['semantic_score']:.4f}")
-    #     print(f"  {doc_info['document']['description'][:100]}")
+    for i, (_, doc_info) in enumerate(results.items(), 1):
+        print(f"{i}. {doc_info['document']['title']}")
+        print(f"  Hybrid Score: {doc_info['hybrid_score']:.4f}")
+        print(f"  BM25: {doc_info['keyword_score']:.4f}, Semantic: {doc_info['semantic_score']:.4f}")
+        print(f"  {doc_info['document']['description'][:100]}")
     return results
 
-def rrf_search(
-        query: str, 
-        enhance: str, 
-        k: int = 60, 
-        limit: int = DEFAULT_SEARCH_LIMIT
-        ) -> RRFSearchCommandResult:
+def rrf_search(query: str, enhance: str, k: int = 60, limit: int = DEFAULT_SEARCH_LIMIT) -> RRFSearchCommandResult:
     documents = load_movies()
     hybrid_search = HybridSearch(documents)
     original_query = query
@@ -140,18 +135,12 @@ def rrf_search(
         query = enhanced_query
         print(f"Enhanced query ({method}): '{original_query}' -> '{enhanced_query}'\n")
     results = hybrid_search.rrf_search(query, k, limit)
-    # for i, (_, doc_info) in enumerate(results.items(), 1):
-    #         print(f"{i}. {doc_info['document']['title']}")
-    #         print(f"  RRF Score: {doc_info['rrf_score']:.3f}")
-    #         print(f"  BM25 Rank: {doc_info['keyword_rank']}, Semantic Rank: {doc_info['semantic_rank']}")
-    #         print(f"  {doc_info['document']['description'][:100]}")
-    return {
-        "original_query": original_query,
-        "enhanced_query": enhanced_query,
-        "query": query,
-        "k": k,
-        "results": results,
-    }
+    for i, (_, doc_info) in enumerate(results.items(), 1):
+            print(f"{i}. {doc_info['document']['title']}")
+            print(f"  RRF Score: {doc_info['rrf_score']:.3f}")
+            print(f"  BM25 Rank: {doc_info['keyword_rank']}, Semantic Rank: {doc_info['semantic_rank']}")
+            print(f"  {doc_info['document']['description'][:100]}")
+    return {"original_query": original_query, "enhanced_query": enhanced_query, "query": query, "k": k, "results": results}
 
 def enhance_query(query: str, method: str) -> str:
     model = "openrouter/free"
@@ -159,4 +148,10 @@ def enhance_query(query: str, method: str) -> str:
     messages.append({"role": "user", "content": f"{METHOD_TO_PROMPT_DICT[method]} User query: {query}"})
     response = client.chat.completions.create(model=model, messages=messages)
     enhanced_query = response.choices[0].message.content
-    return enhanced_query
+    match method:
+        case "spell" | "rewrite":
+            return enhanced_query
+        case "expand":
+            return query + enhanced_query
+        case _:
+            return enhanced_query

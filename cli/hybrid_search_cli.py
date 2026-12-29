@@ -16,7 +16,7 @@ def main() -> None:
 
     rrf_parser = subparsers.add_parser("rrf-search", help="Search docs using Reciprocal Rank Fusion")
     rrf_parser.add_argument("query", type=str, help="Query text to perform Reciprocal Rank Fusion search on")
-    rrf_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite"], help="Query enhancement method")
+    rrf_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Query enhancement method")
     rrf_parser.add_argument("--k", type=str, default=60, help="Weight given to high vs. low ranked results")
     rrf_parser.add_argument("--limit", type=int, default=5, help="Number of docs to return")
     
