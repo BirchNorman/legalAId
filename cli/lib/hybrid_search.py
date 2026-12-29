@@ -3,6 +3,18 @@ import os
 from .keyword_search import *
 from .semantic_search import *
 from .hybrid_search import *
+from .prompt_dict import *
+
+from dotenv import load_dotenv
+from openai import OpenAI
+from openai.types.chat import ChatCompletionMessageParam
+
+load_dotenv()
+api_key = os.environ.get("OPENROUTER_API_KEY")
+if not api_key:
+    raise RuntimeError("OPENROUTER_API_KEY environment variable not set")
+
+client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=api_key)
 
 class HybridSearch:
     def __init__(self, documents: list[dict]) -> None:
@@ -20,7 +32,7 @@ class HybridSearch:
         results = self.idx.bm25_search(query, limit)
         return results
 
-    def weighted_search(self, query: str, alpha: float, limit: int = 5) -> list[tuple[int, DocInfoScores]]:
+    def weighted_search(self, query: str, alpha: float, limit: int = 5) -> dict[int, DocInfoScores]:
         keyword_search_results = self._bm25_search(query, limit*500)
         semantic_search_results = self.semantic_search.search_chunks(query, limit*500)
         normalized_keyword_scores = normalize([result["score"] for result in keyword_search_results])
@@ -54,9 +66,9 @@ class HybridSearch:
                 "hybrid_score": hybrid_score
             }
             ids_to_doc_info[doc_id] = doc_info
-        return sorted(ids_to_doc_info.items(), key=lambda item: item[1]["hybrid_score"], reverse=True)[:limit]
+        return dict(sorted(ids_to_doc_info.items(), key=lambda item: item[1]["hybrid_score"], reverse=True)[:limit])
 
-    def rrf_search(self, query: str, k: int, limit: int = 10) -> list[tuple[int, DocInfoRanks]]:
+    def rrf_search(self, query: str, k: int, limit: int = 10) -> dict[int, DocInfoRanks]:
         keyword_search_results = self._bm25_search(query, limit*500)
         semantic_search_results = self.semantic_search.search_chunks(query, limit*500)
         ids_to_doc_info: dict[int, DocInfoRanks] = {}
@@ -83,18 +95,17 @@ class HybridSearch:
                 "rrf_score": (1 / (k + rank)) + rrf_addition
             }
             ids_to_doc_info[doc_id] = doc_info
-        results = sorted(ids_to_doc_info.items(), key=lambda item: item[1]["rrf_score"], reverse=True)[:limit]
+        results = dict(sorted(ids_to_doc_info.items(), key=lambda item: item[1]["rrf_score"], reverse=True)[:limit])
         return results
         
-def normalize(scores: list[float]) -> list[str]:
+def normalize(scores: list[float]) -> list[float]:
     normalized_scores = []
     if not scores:
         return normalized_scores
     min_score = min(scores)
     max_score = max(scores)
     if min_score == max_score:
-        for _ in range(len(scores)):
-            return [1.0] * len(scores)
+        return [1.0] * len(scores)
     for score in scores:
         normalized_scores.append((score - min_score) / (max_score - min_score))
     return normalized_scores
@@ -106,19 +117,46 @@ def weighted_search(query: str, alpha: float, limit: int = 5) -> list[dict]:
     documents = load_movies()
     hybrid_search = HybridSearch(documents)
     results = hybrid_search.weighted_search(query, alpha, limit)
-    for i, result in enumerate(results, 1):
-        print(f"{i}. {result[1]["document"]["title"]}")
-        print(f"  Hybrid Score: {result[1]["hybrid_score"]:.4f}")
-        print(f"  BM25: {result[1]["keyword_score"]:.4f}, Semantic: {result[1]["semantic_score"]:.4f}")
-        print(f"  {result[1]["document"]["description"][:100]}")
+    # for i, (_, doc_info) in enumerate(results.items(), 1):
+    #     print(f"{i}. {doc_info['document']['title']}")
+    #     print(f"  Hybrid Score: {doc_info['hybrid_score']:.4f}")
+    #     print(f"  BM25: {doc_info['keyword_score']:.4f}, Semantic: {doc_info['semantic_score']:.4f}")
+    #     print(f"  {doc_info['document']['description'][:100]}")
+    return results
 
-def rrf_search(query: str, k: int, limit: int = 10) -> list[dict]:
+def rrf_search(
+        query: str, 
+        enhance: str, 
+        k: int = 60, 
+        limit: int = DEFAULT_SEARCH_LIMIT
+        ) -> RRFSearchCommandResult:
     documents = load_movies()
     hybrid_search = HybridSearch(documents)
+    original_query = query
+    enhanced_query = None
+    if enhance:
+        method = enhance
+        enhanced_query = enhance_query(query, method)
+        query = enhanced_query
+        print(f"Enhanced query ({method}): '{original_query}' -> '{enhanced_query}'\n")
     results = hybrid_search.rrf_search(query, k, limit)
-    print(results[:5])
-    for i, result in enumerate(results, 1):
-            print(f"{i}. {result[1]["document"]["title"]}")
-            print(f"  RRF Score: {result[1]["rrf_score"]:.3f}")
-            print(f"  BM25 Rank: {result[1]["keyword_rank"]}, Semantic Rank: {result[1]["semantic_rank"]}")
-            print(f"  {result[1]["document"]["description"][:100]}")
+    # for i, (_, doc_info) in enumerate(results.items(), 1):
+    #         print(f"{i}. {doc_info['document']['title']}")
+    #         print(f"  RRF Score: {doc_info['rrf_score']:.3f}")
+    #         print(f"  BM25 Rank: {doc_info['keyword_rank']}, Semantic Rank: {doc_info['semantic_rank']}")
+    #         print(f"  {doc_info['document']['description'][:100]}")
+    return {
+        "original_query": original_query,
+        "enhanced_query": enhanced_query,
+        "query": query,
+        "k": k,
+        "results": results,
+    }
+
+def enhance_query(query: str, method: str) -> str:
+    model = "openrouter/free"
+    messages: list[ChatCompletionMessageParam] = []
+    messages.append({"role": "user", "content": f"{METHOD_TO_PROMPT_DICT[method]} User query: {query}"})
+    response = client.chat.completions.create(model=model, messages=messages)
+    enhanced_query = response.choices[0].message.content
+    return enhanced_query

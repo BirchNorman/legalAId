@@ -2,7 +2,6 @@ import argparse
 
 from lib.hybrid_search import *
 
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Hybrid Search CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
@@ -15,11 +14,12 @@ def main() -> None:
     weighted_search_subparser.add_argument("--alpha", type=float, default=0.5, help="Dynamically control score weighting")
     weighted_search_subparser.add_argument("--limit", type=int, default=5, help="Number of docs to return")
 
-    rrf_search_parser = subparsers.add_parser("rrf-search", help="Search docs using Reciprocal Rank Fusion")
-    rrf_search_parser.add_argument("query", type=str, help="Query text to perform Reciprocal Rank Fusion search on")
-    rrf_search_parser.add_argument("--k", type=str, default=60, help="Weight given to high vs. low ranked results")
-    rrf_search_parser.add_argument("--limit", type=int, default=5, help="Number of docs to return")
-
+    rrf_parser = subparsers.add_parser("rrf-search", help="Search docs using Reciprocal Rank Fusion")
+    rrf_parser.add_argument("query", type=str, help="Query text to perform Reciprocal Rank Fusion search on")
+    rrf_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite"], help="Query enhancement method")
+    rrf_parser.add_argument("--k", type=str, default=60, help="Weight given to high vs. low ranked results")
+    rrf_parser.add_argument("--limit", type=int, default=5, help="Number of docs to return")
+    
     args = parser.parse_args()
 
     match args.command:
@@ -28,10 +28,9 @@ def main() -> None:
         case "weighted-search":
             weighted_search(args.query, args.alpha, args.limit)
         case "rrf-search":
-            rrf_search(args.query, args.k, args.limit)
+            rrf_search(args.query, args.enhance, args.k, args.limit)
         case _:
             parser.print_help()
-
 
 if __name__ == "__main__":
     main()

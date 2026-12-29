@@ -3,3 +3,4 @@ uv.lock
 cache/
 .venv/
 .DS_Store
+.env

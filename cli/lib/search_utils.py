@@ -2,7 +2,6 @@ import json
 import os
 from typing import Any, TypedDict
 
-
 class Movie(TypedDict):
     id: int
     title: str
@@ -43,6 +42,14 @@ class DocInfoRanks(TypedDict):
     keyword_rank: int
     semantic_rank: int
     rrf_score: int
+
+class RRFSearchCommandResult(TypedDict):
+    original_query: str
+    enhanced_query: str | None
+    enhance_method: list[str] | None # literal
+    query: str
+    k: int
+    results: list[SearchResult]
 
 DEFAULT_ALPHA = 0.5
 RRF_K = 60
