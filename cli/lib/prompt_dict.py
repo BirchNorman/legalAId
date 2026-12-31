@@ -33,5 +33,20 @@ Output only the additional terms; they will be appended to the original query.
 Examples:
 - "scary bear movie" -> "scary horror grizzly bear movie terrifying film"
 - "action movie with bear" -> "action thriller bear chase fight adventure"
-- "comedy with bear" -> "comedy funny bear humor lighthearted""",
+- "comedy with bear" -> "comedy funny bear humor lighthearted""", 
+
+    "rerank": """Rate how well this movie matches the search query.
+
+    Query: *QUERY*
+    Movie: *TITLE* - *DOCUMENT*
+
+    Consider:
+    - Direct relevance to query
+    - User intent (what they're looking for)
+    - Content appropriateness
+
+    Rate 0-10 (10 = perfect match).
+    Output ONLY the number in your response, no other text or explanation.
+
+    Score:"""
 }

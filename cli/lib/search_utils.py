@@ -31,17 +31,15 @@ class ChunkMetadata(TypedDict):
     chunk_idx: int
     total_chunks: int
 
-class DocInfoScores(TypedDict):
+class DocInfo(TypedDict):
     document: dict
     keyword_score: float
     semantic_score: float
     hybrid_score: float
-
-class DocInfoRanks(TypedDict):
-    document: dict
     keyword_rank: int
     semantic_rank: int
     rrf_score: int
+    rerank_score: int
 
 class RRFSearchCommandResult(TypedDict):
     original_query: str
@@ -76,7 +74,6 @@ DEFAULT_SEMANTIC_CHUNK_SIZE = 4
 MOVIE_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "movie_embeddings.npy")
 CHUNK_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "chunk_embeddings.npy")
 CHUNK_METADATA_PATH = os.path.join(CACHE_DIR, "chunk_metadata.json")
-
 
 def load_movies() -> list[Movie]:
     with open(DATA_PATH, "r") as f:
