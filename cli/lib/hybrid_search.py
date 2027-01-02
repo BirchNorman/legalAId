@@ -79,7 +79,8 @@ class HybridSearch:
                 "document": self.idx.docmap[doc_id],
                 "keyword_rank": rank,
                 "semantic_rank": 0,
-                "rrf_score": 1 / (k + rank)
+                "rrf_score": 1 / (k + rank),
+                "rerank_score": 0
             }
             ids_to_doc_info[doc_id] = doc_info
         for rank, result in enumerate(semantic_search_results, 1):
@@ -93,7 +94,8 @@ class HybridSearch:
                 "document": self.idx.docmap[doc_id],
                 "keyword_rank": keyword_rank,
                 "semantic_rank": rank,
-                "rrf_score": (1 / (k + rank)) + rrf_addition
+                "rrf_score": (1 / (k + rank)) + rrf_addition,
+                "rerank_score": 0
             }
             ids_to_doc_info[doc_id] = doc_info
         results = dict(sorted(ids_to_doc_info.items(), key=lambda item: item[1]["rrf_score"], reverse=True)[:limit])
@@ -131,22 +133,29 @@ def rrf_search(query: str, enhance: str, rerank_method: str | None, k: int = 60,
     original_query = query
     original_limit = limit
     enhanced_query = None
-    if rerank_method == "individual":
+    reverse=True
+    if rerank_method: 
         limit = limit * 5
+        if rerank_method == "batch" :
+            reverse=False
     if enhance:
-        enhance_method = enhance
-        enhanced_query = enhance_query(query, enhance_method)
+        enhanced_query = enhance_query(query, enhance)
         query = enhanced_query
-        print(f"Enhanced query ({enhance_method}): '{original_query}' -> '{enhanced_query}'\n")
+        print(f"Enhanced query ({enhance}): '{original_query}' -> '{enhanced_query}'\n")
     results = hybrid_search.rrf_search(query, k, limit)
-    if rerank_method == "individual":
-       print(f"Re-ranking top {limit} results using individual method...")
-       print(f"Reciprocal Rank Fusion Results for '{query}' (k={k}):")
-       for (_, doc_info) in results.items():
-           print("call")
-           doc_info["rerank_score"] = rerank(query, doc_info["document"])
-           time.sleep(3)
-    results = dict(sorted(results.items(), key=lambda item: item[1]["rrf_score"], reverse=True)[:original_limit])
+    if rerank_method:
+        print(f"Re-ranking top {limit} results using {rerank_method} method...")
+        print(f"Reciprocal Rank Fusion Results for '{query}' (k={k}):")
+        if rerank_method == "batch":
+            doc_list = [results[r]["document"] for r in results]
+            id_ranks = batch_rerank(query, doc_list)
+            for i, id in enumerate(id_ranks):
+                results[id]["rerank_score"] = i
+        if rerank_method == "individual":
+            for (_, doc_info) in results.items():
+                doc_info["rerank_score"] = rerank(query, doc_info["document"])
+                time.sleep(3)
+    results = dict(sorted(results.items(), key=lambda item: item[1]["rerank_score"], reverse=reverse)[:original_limit])
     for i, (_, doc_info) in enumerate(results.items(), 1):
             print(f"{i}. {doc_info['document']['title']}")
             print(f"  Re-rank Score: {doc_info['rerank_score']}")
@@ -194,3 +203,32 @@ def rerank(query: str, doc: str) -> str:
         return 0.0
     reranked = response.choices[0].message.content
     return reranked
+
+def batch_rerank(query: str, doc_list_str: list[str]) -> list[str]:
+    model = "openrouter/free"
+    messages: list[ChatCompletionMessageParam] = []
+    content = f"""Rank the movies listed below by relevance to the following search query.
+
+    Query: "{query}"
+
+    Movies:
+    {doc_list_str}
+
+    Return the movie IDs in order of relevance, best match first.
+
+    Your response must be a raw JSON array of integers.
+    Do not wrap the JSON in Markdown. Do not use a ```json code block.
+    Do not include any explanatory text.
+
+    For example:
+    [75, 12, 34, 2, 1]
+
+    Ranking:"""
+
+    messages.append({"role": "user", "content": content})
+    try: 
+        response = client.chat.completions.create(model=model, messages=messages, timeout=30)
+    except openai.RateLimitError:
+        return 0.0
+    batch_reranked = json.loads(response.choices[0].message.content)
+    return batch_reranked

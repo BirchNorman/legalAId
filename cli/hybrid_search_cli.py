@@ -21,7 +21,7 @@ def main() -> None:
     rrf_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Query enhancement method")
     rrf_parser.add_argument("--k", type=str, default=60, help="Weight given to high vs. low ranked results")
     rrf_parser.add_argument("--limit", type=int, default=5, help="Number of docs to return")
-    rrf_parser.add_argument("--rerank-method", type=str, choices=["individual"], help="Rerank the docs using an LLM")
+    rrf_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch"], help="Rerank the docs using an LLM")
     
     args = parser.parse_args()
 
